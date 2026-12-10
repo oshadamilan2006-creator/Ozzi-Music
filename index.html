@@ -3,113 +3,172 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ozzi Music</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;
- background:#101010;
- color:white;
+ margin:0;padding:22px 18px 120px;
+ background:#090710;color:white;
  font-family:Arial,sans-serif;
- padding:22px;
- padding-bottom:100px;
 }
-header{
- display:flex;
- justify-content:space-between;
- align-items:center;
-}
-h1{color:#a970ff;margin:0}
+header{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:27px;font-weight:bold;color:#b77aff}
+.logo span{color:white}
+.tag{color:#aaa;font-size:12px}
+h2{font-size:21px;margin-top:30px}
 .search{
- width:100%;
- padding:15px;
- margin:25px 0;
- border:0;
- border-radius:12px;
- background:#252525;
- color:white;
- font-size:16px;
+ width:100%;padding:16px;border:1px solid #392451;
+ border-radius:14px;background:#191322;color:white;
+ font-size:15px;margin-top:24px;
 }
-h2{font-size:20px}
-.songs{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.btn{
+ background:#a855f7;color:white;border:0;
+ padding:13px 18px;border-radius:12px;font-weight:bold;
+}
+.hero{
+ margin-top:25px;padding:24px;border-radius:20px;
+ background:linear-gradient(135deg,#6824a5,#171021);
+}
+.hero h2{margin-top:0;font-size:25px}
+.songs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .song{
- background:#202020;
- padding:12px;
- border-radius:15px;
+ background:#191522;padding:12px;border-radius:15px;
+ min-width:0;
 }
 .cover{
- width:100%;
- aspect-ratio:1;
- border-radius:10px;
- background:linear-gradient(135deg,#673ab7,#111);
- display:grid;
- place-items:center;
- font-size:45px;
+ width:100%;aspect-ratio:1;border-radius:12px;
+ background:linear-gradient(135deg,#a855f7,#28103e);
+ display:grid;place-items:center;font-size:42px;
 }
-.song p{margin-bottom:5px;font-weight:bold}
+.song p{font-weight:bold;margin-bottom:5px}
 .song small{color:#aaa}
+.song button{margin-top:8px}
 .player{
- position:fixed;
- bottom:0;left:0;right:0;
- background:#252525;
- padding:15px;
- display:flex;
- justify-content:space-between;
- align-items:center;
+ position:fixed;bottom:0;left:0;right:0;
+ background:#1b1424;border-top:1px solid #54316e;
+ padding:14px 18px;display:flex;
+ align-items:center;justify-content:space-between;
 }
-button{
- background:#9b65ff;
- border:0;
- border-radius:20px;
- padding:10px 18px;
- color:white;
- font-size:16px;
-}
+.player small{color:#aaa}
+audio{display:none}
+#fileInput{display:none}
+.empty{color:#aaa;font-size:14px}
 </style>
 </head>
 <body>
+
 <header>
-<h1>🎵 Ozzi Music</h1>
-<span>♡</span>
+<div>
+<div class="logo">🎵 Ozzi <span>Music</span></div>
+<div class="tag">YOUR MUSIC WORLD</div>
+</div>
+<div>💜</div>
 </header>
 
-<input class="search" id="search"
-placeholder="Search your music..."
-oninput="searchSongs()">
+<div class="hero">
+<h2>Feel The Music 🎧</h2>
+<p>Discover your favorite songs.</p>
+<button class="btn" onclick="document.getElementById('fileInput').click()">
++ Add Music
+</button>
+</div>
 
-<h2>Discover Music</h2>
+<input id="search" class="search"
+placeholder="🔎 Search your songs..."
+oninput="render()">
 
-<div class="songs" id="songs">
-<div class="song">
-<div class="cover">🎧</div>
-<p>My Music</p>
-<small>Your music starts here</small>
-</div>
-<div class="song">
-<div class="cover">🎶</div>
-<p>Favorite Songs</p>
-<small>Your favorite playlist</small>
-</div>
-</div>
+<input type="file" id="fileInput" accept="audio/*" multiple>
+
+<h2>Your Library</h2>
+<div class="songs" id="songs"></div>
+
+<audio id="audio" controls></audio>
 
 <div class="player">
-<span id="now">Ozzi Music</span>
-<button onclick="togglePlay()" id="play">▶</button>
+<div>
+<strong id="now">Ozzi Music</strong><br>
+<small id="status">Choose a song</small>
+</div>
+<div>
+<button class="btn" onclick="previous()">⏮</button>
+<button class="btn" onclick="toggle()">▶</button>
+<button class="btn" onclick="next()">⏭</button>
+</div>
 </div>
 
 <script>
-function searchSongs(){
+let tracks=[];
+let current=-1;
+let favorites=new Set();
+const audio=document.getElementById('audio');
+
+document.getElementById('fileInput').onchange=e=>{
+ for(const file of e.target.files){
+  if(file.type.startsWith('audio/')){
+   tracks.push({name:file.name.replace(/\.[^.]+$/,''),url:URL.createObjectURL(file)});
+  }
+ }
+ render();
+};
+
+function render(){
  const q=document.getElementById('search').value.toLowerCase();
- document.querySelectorAll('.song').forEach(song=>{
- song.style.display=song.innerText.toLowerCase().includes(q)?'block':'none';
+ const list=document.getElementById('songs');
+ list.innerHTML='';
+ const filtered=tracks.map((t,i)=>({...t,i}))
+ .filter(t=>t.name.toLowerCase().includes(q));
+ if(!filtered.length){
+  list.innerHTML='<p class="empty">No songs yet. Tap Add Music to choose songs from your phone.</p>';
+ }
+ filtered.forEach(t=>{
+  const card=document.createElement('div');
+  card.className='song';
+  const cover=document.createElement('div');
+  cover.className='cover';
+  cover.textContent='🎧';
+  const title=document.createElement('p');
+  title.textContent=t.name;
+  const small=document.createElement('small');
+  small.textContent='Ozzi Music';
+  const play=document.createElement('button');
+  play.className='btn';
+  play.textContent='▶ Play';
+  play.onclick=()=>playSong(t.i);
+  const fav=document.createElement('button');
+  fav.className='btn';
+  fav.textContent=favorites.has(t.i)?'💜':'♡';
+  fav.onclick=()=>{
+   favorites.has(t.i)?favorites.delete(t.i):favorites.add(t.i);
+   render();
+  };
+  card.append(cover,title,small,document.createElement('br'),play,fav);
+  list.append(card);
  });
 }
-let playing=false;
-function togglePlay(){
- playing=!playing;
- document.getElementById('play').innerText=playing?'Ⅱ':'▶';
+
+function playSong(i){
+ current=i;
+ audio.src=tracks[i].url;
+ audio.play();
+ document.getElementById('now').textContent=tracks[i].name;
+ document.getElementById('status').textContent='Now Playing';
 }
+function toggle(){
+ if(current===-1){
+  if(tracks.length)playSong(0);
+  else document.getElementById('fileInput').click();
+ }else if(audio.paused)audio.play();
+ else audio.pause();
+}
+function next(){
+ if(tracks.length)playSong((current+1)%tracks.length);
+}
+function previous(){
+ if(tracks.length)playSong((current-1+tracks.length)%tracks.length);
+}
+audio.onended=next;
+render();
 </script>
 </body>
 </html>
